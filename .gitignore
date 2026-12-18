@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Data and cache (keep the dataset out of the public repo)
+bls-cache/
+data_exploration_notebooks/bls-cache/
+*.parquet
+*.arrow
+*.feather
+*.csv
+*.pkl
+
+# Outputs
+outputs/
+*.log
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Secrets
+.env
