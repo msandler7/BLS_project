@@ -1,2 +1,1 @@
-# BLS_project
-COMP 599 Project
+## COMP 599 Project
