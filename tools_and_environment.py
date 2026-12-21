@@ -2,7 +2,7 @@
 import pyarrow as pa
 import pyarrow.compute as pc
 from brain_drain.processing.bls import compute_score, decode_moves
-
+import matplotlib.pyplot as plt
 
 def query_to_df(query):
     """Load a BrainDrain query. Returns (bundle, df)."""
@@ -159,3 +159,73 @@ def agent_row(next_move, rollouts, summary):
         "W1 n_moves":        summary["W1_n_moves"],
         "solution dist":     summary["mean_solution_dist"],
     }
+
+import numpy as np   # put this with the other imports at the top
+
+
+def behavior_features(bundle, df, i, greedy=True):
+    """Per-submission behavior features for row i, computed by replaying the player's moves in BLSEnv."""
+    mv = player_moves(bundle, i)                     # [(op, col, pos), ...]
+    n = len(mv)
+    if n == 0:
+        return {"n_moves": 0}
+
+    env, sc, best = BLSEnv(bundle, df, i), [], 0
+    sc.append(env.score())
+    for m in mv:
+        if greedy:   # slower: was this move the best available one?
+            base, gains = sc[-1], {}
+            for lm in env.legal_moves():
+                e2 = env.copy(); e2.step(lm); gains[lm] = e2.score() - base
+            if gains and gains.get(m, -np.inf) >= max(gains.values()) - 1e-9:
+                best += 1
+        env.step(m)
+        sc.append(env.score())
+
+    deltas = np.diff(sc)
+    gain = sc[-1] - sc[0]
+    reached = int(np.argmax(np.array(sc) - sc[0] >= 0.9 * gain)) if gain > 0 else n
+    undo = sum(1 for a, b in zip(mv, mv[1:]) if a[1:] == b[1:] and a[0] != b[0])
+    f = {
+        "n_moves": n,
+        "remove_share": sum(op == 0 for op, _, _ in mv) / n,
+        "undo_rate": undo / max(n - 1, 1),
+        "bad_move_share": float((deltas < 0).mean()),
+        "t90": reached / n,
+        "seq_jump": float(np.mean([a[1] != b[1] for a, b in zip(mv, mv[1:])])) if n > 1 else 0.0,
+    }
+    if greedy:
+        f["greedy_share"] = best / n
+    return f
+
+QUADRANTS = ["greedy_climber", "greedy_thinker", "explorer", "minimal_editor"]
+
+def quadrant_classes(behavior_df, thresholds=None, plot=True):
+    """Split by median greedy_share and revise score (undo_rate + bad_move_share).
+    Pass thresholds computed on train data to apply them to test data."""
+    greedy = behavior_df["greedy_share"]
+    think = behavior_df["undo_rate"] + behavior_df["bad_move_share"]
+    # This is meaningful because it captures both the tendency to 
+    if thresholds is None:
+        thresholds = {"greedy": float(greedy.median()), "think": float(think.median())}
+
+    hg = greedy > thresholds["greedy"]
+    ht = think > thresholds["think"]
+    behavior_df["class_rule"] = np.select(
+        [hg & ~ht, hg & ht, ~hg & ht, ~hg & ~ht], QUADRANTS, default="unclassified")
+
+    if plot:
+        fig, ax = plt.subplots(figsize=(6.5, 5.5))
+        for name in QUADRANTS:
+            m = behavior_df["class_rule"] == name
+            ax.scatter(greedy[m], think[m], s=6, alpha=0.4, label=f"{name} ({m.sum()})")
+        ax.axvline(thresholds["greedy"], color="k", ls="--", lw=1)
+        ax.axhline(thresholds["think"], color="k", ls="--", lw=1)
+        ax.set(xlabel="greedy_share (more greedy →)",
+               ylabel="think (more revising and bad moves →)",
+               title="Behavior quadrants (median splits)")
+        ax.legend(markerscale=3, fontsize=8, loc="best")
+        plt.tight_layout(); plt.show()
+
+    print(behavior_df["class_rule"].value_counts())
+    return thresholds
