@@ -11,6 +11,7 @@ env/
 # Data and cache (keep the dataset out of the public repo)
 bls-cache/
 data_exploration_notebooks/bls-cache/
+agent_experiment_notebooks/bls-cache/
 *.parquet
 *.arrow
 *.feather
