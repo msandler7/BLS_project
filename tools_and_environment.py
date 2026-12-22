@@ -121,6 +121,7 @@ def seq_distance(a, b):
 def eval_rollouts(agent, bundle, df, rows, max_steps=100):
     rec, failed = [], 0
     for i in rows:
+        if hasattr(agent, "new_game"): agent.new_game(df.loc[i, "par_score"])
         try:
             env, moves = rollout(agent, bundle, df, i, max_steps)
             pm = player_moves(bundle, i)
