@@ -12,6 +12,7 @@ env/
 bls-cache/
 data_exploration_notebooks/bls-cache/
 agent_experiment_notebooks/bls-cache/
+data/splits/
 *.parquet
 *.arrow
 *.feather
