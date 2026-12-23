@@ -10,6 +10,7 @@ pip install -r requirements.txt
 Note the above was not tested, but should theoretically work. 
 
 # Code:
+Please note, a substantial code (very vague data exploration, familiarization with database, trying to understand BLS API) was not submitted as it was irrelevant to the final project. 
 
 ## Objective 1: Player characterization 
 Associated files can be found at data_exploration_notebooks. 
