@@ -17,7 +17,7 @@ data/splits/
 *.arrow
 *.feather
 *.csv
-*.pkl
+
 
 # Outputs
 outputs/
